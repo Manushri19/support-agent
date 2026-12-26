@@ -1,0 +1,144 @@
+[project]
+name = "support-platform"
+version = "0.1.0"
+description = "Self-hosted, multi-tenant, multi-channel AI support platform"
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "alembic==1.18.4",
+    "argon2-cffi==25.1.0",
+    "celery>=5.7.0",
+    "cryptography==46.0.5",
+    "docling>=2.95.0",
+    "fastapi==0.133.1",
+    "greenlet==3.3.2",
+    "langgraph>=1.3.5",
+    "langgraph-checkpoint-postgres>=3.3.0",
+    "litellm>=1.95.1",
+    "minio>=7.2.20",
+    "pgvector==0.4.2",
+    "psycopg[binary,pool]==3.3.3",
+    "pydantic==2.12.5",
+    "pydantic-settings==2.13.1",
+    "python-multipart>=0.0.36",
+    "redis>=8.2.1",
+    "sqlalchemy==2.0.47",
+    "structlog==25.5.0",
+    "uvicorn[standard]==0.41.0",
+]
+
+[dependency-groups]
+dev = [
+    "aiosqlite==0.22.1",
+    "httpx==0.28.1",
+    "import-linter==2.11",
+    "mypy==1.19.1",
+    "pytest==8.3.5",
+    "pytest-asyncio==1.3.0",
+    "ruff==0.15.5",
+]
+
+[build-system]
+requires = ["hatchling>=1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/support_platform"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra -q"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["support_platform"]
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = [
+    "pgvector.*",
+    "docling.*",
+    "docling_core.*",
+    "pypdfium2.*",
+    "minio.*",
+    "celery.*",
+    "litellm.*",
+]
+ignore_missing_imports = true
+
+[tool.importlinter]
+root_package = "support_platform"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Core must stay pure and independent from adapters, modules, and entrypoints"
+type = "forbidden"
+source_modules = [
+    "support_platform.core",
+]
+forbidden_modules = [
+    "support_platform.adapters",
+    "support_platform.integrations",
+    "support_platform.modules",
+    "support_platform.entrypoints",
+    "sqlalchemy",
+    "fastapi",
+]
+
+[[tool.importlinter.contracts]]
+name = "Shared must not depend on upper layers"
+type = "forbidden"
+source_modules = [
+    "support_platform.shared",
+]
+forbidden_modules = [
+    "support_platform.core",
+    "support_platform.integrations",
+    "support_platform.modules",
+    "support_platform.adapters",
+    "support_platform.entrypoints",
+    "sqlalchemy",
+    "fastapi",
+]
+
+[[tool.importlinter.contracts]]
+name = "Modules must not import concrete adapters or entrypoints"
+type = "forbidden"
+source_modules = [
+    "support_platform.modules",
+]
+forbidden_modules = [
+    "support_platform.adapters",
+    "support_platform.integrations",
+    "support_platform.entrypoints",
+    "sqlalchemy",
+    "fastapi",
+]
+
+[[tool.importlinter.contracts]]
+name = "Integrations must not import ORM adapters, modules, or entrypoints"
+type = "forbidden"
+source_modules = [
+    "support_platform.integrations",
+]
+forbidden_modules = [
+    "support_platform.adapters",
+    "support_platform.modules",
+    "support_platform.entrypoints",
+    "sqlalchemy",
+    "fastapi",
+]
