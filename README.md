@@ -80,7 +80,7 @@ sequenceDiagram
     participant SMTP as EmailChannelAdapter (SMTP)
 
     Cust->>IMAP: Inbound email (RFC 5322)
-    IMAP->>DB: Parse MIME -> NormalizedMessage + Conversation + Message
+    IMAP->>DB: Parse MIME into NormalizedMessage, Conversation, and Message
     DB-->>DB: Atomic OutboxEvent ("agent.triage_requested")
     DB->>LG: Worker claims outbox event & resumes thread checkpointer
     LG->>DB: Search tenant-scoped hybrid RAG (pgvector + FTS + RRF)
@@ -89,9 +89,9 @@ sequenceDiagram
     else Missing / contradictory / injection / LLM failure
         LG->>DB: Persist AgentRun ("escalated") & Conversation ("escalated")
     end
-    Staff->>DB: PATCH /api/v1/drafts/{id} (edits saved; AI draft preserved)
+    Staff->>DB: PATCH /api/v1/drafts/{id} (edits saved, AI draft preserved)
     Staff->>DB: POST /api/v1/drafts/{id}/approve (reviewer identity audited)
-    Staff->>DB: POST /api/v1/drafts/{id}/send -> OutboundDelivery + OutboxEvent ("queued")
+    Staff->>DB: POST /api/v1/drafts/{id}/send creates OutboundDelivery + OutboxEvent ("queued")
     DB->>SMTP: Worker atomically claims delivery ("sending") & sends threaded MIME reply
     SMTP->>Cust: Reply with In-Reply-To & References headers
     DB-->>DB: Mark delivery & draft "sent", create outbound Message, record AuditEvent
